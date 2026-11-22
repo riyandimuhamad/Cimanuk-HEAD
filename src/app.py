@@ -25,8 +25,7 @@ st.markdown(hide_st_style, unsafe_allow_html=True)
 
 # Judul Aplikasi
 st.title("Cimanuk-HEAD")
-st.subheader("Dasbor Peringatan Dini & Analitik Hidrologi")
-st.markdown("Sistem Pendukung Keputusan BBWS Cimanuk-Cisanggarung")
+st.subheader("Cimanuk Basin Hydro-Environmental Analytics Dashboard")
 st.markdown("---")
 
 # Fungsi untuk load data (Menggunakan cache agar ngebut)
