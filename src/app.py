@@ -292,6 +292,30 @@ elif menu == "Lag Time Tracker":
                     
                     st.plotly_chart(fig, use_container_width=True)
                     
+                    # --- INDIKATOR PERINGATAN DINI UNTUK MASYARAKAT AWAM ---
+                    max_rain = plot_h['clean_value'].max() if not plot_h.empty else 0.0
+                    max_air = plot_a['clean_value'].max() if not plot_a.empty else 0.0
+                    min_air = plot_a['clean_value'].min() if not plot_a.empty else 0.0
+                    delta_air = max_air - min_air
+                    
+                    st.markdown("#### 🚨 Status Peringatan Dini Potensi Banjir (Indikator Awam)")
+                    if max_rain >= 50 or delta_air >= 2.0:
+                        st.error(
+                            f"**STATUS: BERPOTENSI BANJIR (SIAGA)** — Terdeteksi hujan lebat di hulu (puncak **{max_rain:.1f} mm**) "
+                            f"atau lonjakan tinggi muka air signifikan di hilir (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**). "
+                            "Masyarakat bantaran sungai diimbau waspada dan bersiap evakuasi."
+                        )
+                    elif max_rain >= 20 or delta_air >= 1.0:
+                        st.warning(
+                            f"**STATUS: WASPADA** — Terjadi peningkatan curah hujan (puncak **{max_rain:.1f} mm**) "
+                            f"dan fluktuasi muka air (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**). Perlu pemantauan berkala."
+                        )
+                    else:
+                        st.success(
+                            f"**STATUS: AMAN / NORMAL** — Curah hujan (puncak **{max_rain:.1f} mm**) "
+                            f"dan fluktuasi muka air (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**) berada dalam batas aman."
+                        )
+                    
                     # --- INTEGRASI KRS KE LAG TIME ---
                     st.markdown("### 3. Diagnosis Ekologis Kesehatan Daerah Aliran Sungai")
                     
@@ -302,17 +326,17 @@ elif menu == "Lag Time Tracker":
                         krs_value = max_level / min_level
                         
                         if krs_value <= 50:
-                            status_krs = "Sangat Baik atau Normal dengan Hutan Hulu Aman"
+                            status_krs = "Normal (Daya Serap Hulu Baik)"
                             warna = "success"
-                            pesan = "Air meresap dengan baik. Pohon-pohon di hulu mampu menahan air hujan, sehingga aliran ke hilir stabil dan risiko banjir terkendali."
-                        elif 50 < krs_value <= 80:
-                            status_krs = "Mulai Kritis dan Perlu Waspada"
+                            pesan = "Air meresap dengan baik. Kawasan hulu mampu menahan air hujan, sehingga aliran ke hilir stabil dan risiko banjir terkendali."
+                        elif 50 < krs_value <= 100:
+                            status_krs = "Waspada (Daya Serap Mulai Menurun)"
                             warna = "warning"
-                            pesan = "Fluktuasi air mulai meninggi. Daya serap kawasan hutan di hulu terindikasi mulai mengalami penurunan."
+                            pesan = "Fluktuasi air mulai meninggi. Daya serap kawasan resapan di hulu terindikasi mulai mengalami penurunan."
                         else:
-                            status_krs = "Kritis dengan Indikasi Deforestasi Ekstrem"
+                            status_krs = "Kritis (Indikasi Kerusakan Resapan Ekstrem)"
                             warna = "error"
-                            pesan = "Perbedaan muka air sangat ekstrem! Ini adalah bukti hidrologis bahwa kawasan resapan di hulu sudah rusak. Air hujan gagal diserap tanah dan langsung meluncur menjadi banjir."
+                            pesan = "Perbedaan muka air sangat ekstrem (KRS > 100)! Kawasan resapan di hulu mengalami tekanan berat sehingga air hujan langsung meluncur ke hilir."
                             
                         col_k1, col_k2, col_k3 = st.columns(3)
                         col_k1.metric("Muka Air Tertinggi", f"{max_level:.2f} meter")
@@ -340,31 +364,35 @@ elif menu == "Basin Health & KRS":
     st.markdown("Modul untuk mendeteksi tingkat kritis kesehatan hidrologis berdasarkan fluktuasi muka air bulanan.")
     
     if df_analytics is not None:
-        # Menghitung agregat status
-        kritis = len(df_analytics[df_analytics['Status'].str.contains('Kritis|Buruk', case=False, na=False)])
-        sedang = len(df_analytics[df_analytics['Status'].str.contains('Sedang', case=False, na=False)])
-        normal = len(df_analytics[df_analytics['Status'].str.contains('Normal|Baik', case=False, na=False)])
+        # Penyelarasan 3 kategori resmi Permenhut (Normal <= 50, Waspada 50-100, Kritis > 100)
+        df_krs = df_analytics.copy()
+        df_krs['Status'] = df_krs['KRS'].apply(
+            lambda x: 'Normal' if x <= 50 else ('Waspada' if x <= 100 else 'Kritis')
+        )
+        
+        kritis = len(df_krs[df_krs['Status'] == 'Kritis'])
+        waspada = len(df_krs[df_krs['Status'] == 'Waspada'])
+        normal = len(df_krs[df_krs['Status'] == 'Normal'])
         
         c1, c2, c3 = st.columns(3)
-        c1.metric("Bulan Kritis", f"{kritis} Bulan", delta="Risiko Bencana Ekstrem", delta_color="inverse")
-        c2.metric("Bulan Sedang", f"{sedang} Bulan", delta="Perlu Pemantauan", delta_color="off")
-        c3.metric("Bulan Normal", f"{normal} Bulan", delta="Kondisi Terkendali", delta_color="normal")
+        c1.metric("Bulan Kritis (KRS > 100)", f"{kritis} Bulan", delta="Risiko Bencana Ekstrem", delta_color="inverse")
+        c2.metric("Bulan Waspada (50 < KRS ≤ 100)", f"{waspada} Bulan", delta="Perlu Pemantauan", delta_color="off")
+        c3.metric("Bulan Normal (KRS ≤ 50)", f"{normal} Bulan", delta="Kondisi Terkendali", delta_color="normal")
         
         st.markdown("---")
         
         # Visualisasi Bar Chart
         fig = px.bar(
-            df_analytics, 
+            df_krs, 
             x='Periode', 
             y='KRS', 
             color='Status',
-            title="Tren Fluktuasi Koefisien Rezim Sungai",
+            title="Tren Fluktuasi Koefisien Rezim Sungai (3 Kategori Permenhut)",
             text_auto='.1f',
             color_discrete_map={
-                'Sangat Baik/Normal': '#2ecc71',
-                'Sedang/Mulai Kritis': '#f1c40f',
-                'Buruk': '#e67e22',
-                'Sangat Buruk/Kritis': '#e74c3c'
+                'Normal': '#2ecc71',
+                'Waspada': '#f39c12',
+                'Kritis': '#e74c3c'
             }
         )
         fig.update_layout(xaxis_title="Periode Waktu", yaxis_title="Skor KRS", height=450)
@@ -372,7 +400,7 @@ elif menu == "Basin Health & KRS":
         
         st.subheader("Data Analitik Historis")
         # Menyembunyikan kolom Lag_Time_Jam agar tidak membingungkan fokus audiens dari topik KRS
-        df_display = df_analytics.drop(columns=['Lag_Time_Jam'], errors='ignore')
+        df_display = df_krs.drop(columns=['Lag_Time_Jam'], errors='ignore')
         
         # Mereset nomor indeks baris agar mulai dari angka 1 (bukan 127 bawaan filter)
         df_display = df_display.reset_index(drop=True)
