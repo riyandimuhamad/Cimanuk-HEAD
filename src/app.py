@@ -292,28 +292,26 @@ elif menu == "Lag Time Tracker":
                     
                     st.plotly_chart(fig, use_container_width=True)
                     
-                    # --- INDIKATOR PERINGATAN DINI UNTUK MASYARAKAT AWAM ---
+                    # --- INDIKATOR PERINGATAN DINI ---
                     max_rain = plot_h['clean_value'].max() if not plot_h.empty else 0.0
                     max_air = plot_a['clean_value'].max() if not plot_a.empty else 0.0
                     min_air = plot_a['clean_value'].min() if not plot_a.empty else 0.0
                     delta_air = max_air - min_air
                     
-                    st.markdown("#### 🚨 Status Peringatan Dini Potensi Banjir (Indikator Awam)")
+                    st.markdown("### Status Peringatan Dini Potensi Banjir")
                     if max_rain >= 50 or delta_air >= 2.0:
                         st.error(
-                            f"**STATUS: BERPOTENSI BANJIR (SIAGA)** — Terdeteksi hujan lebat di hulu (puncak **{max_rain:.1f} mm**) "
-                            f"atau lonjakan tinggi muka air signifikan di hilir (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**). "
-                            "Masyarakat bantaran sungai diimbau waspada dan bersiap evakuasi."
+                            f"**SIAGA BANJIR** — Curah hujan hulu mencapai **{max_rain:.1f} mm** dengan kenaikan muka air hilir sebesar "
+                            f"**{delta_air:.2f} m** hingga puncak **{max_air:.2f} m**. Masyarakat di bantaran sungai diimbau waspada dan bersiap melakukan evakuasi."
                         )
                     elif max_rain >= 20 or delta_air >= 1.0:
                         st.warning(
-                            f"**STATUS: WASPADA** — Terjadi peningkatan curah hujan (puncak **{max_rain:.1f} mm**) "
-                            f"dan fluktuasi muka air (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**). Perlu pemantauan berkala."
+                            f"**WASPADA** — Terjadi peningkatan curah hujan hingga **{max_rain:.1f} mm** dan kenaikan muka air sebesar "
+                            f"**{delta_air:.2f} m** hingga puncak **{max_air:.2f} m**. Diperlukan pemantauan berkala."
                         )
                     else:
                         st.success(
-                            f"**STATUS: AMAN / NORMAL** — Curah hujan (puncak **{max_rain:.1f} mm**) "
-                            f"dan fluktuasi muka air (**+{delta_air:.2f} m**, puncak **{max_air:.2f} m**) berada dalam batas aman."
+                            f"**AMAN** — Curah hujan puncak **{max_rain:.1f} mm** dan kenaikan muka air **{delta_air:.2f} m** masih berada dalam batas normal."
                         )
                     
                     # --- INTEGRASI KRS KE LAG TIME ---
@@ -326,17 +324,17 @@ elif menu == "Lag Time Tracker":
                         krs_value = max_level / min_level
                         
                         if krs_value <= 50:
-                            status_krs = "Normal (Daya Serap Hulu Baik)"
+                            status_krs = "Normal"
                             warna = "success"
                             pesan = "Air meresap dengan baik. Kawasan hulu mampu menahan air hujan, sehingga aliran ke hilir stabil dan risiko banjir terkendali."
                         elif 50 < krs_value <= 100:
-                            status_krs = "Waspada (Daya Serap Mulai Menurun)"
+                            status_krs = "Waspada"
                             warna = "warning"
                             pesan = "Fluktuasi air mulai meninggi. Daya serap kawasan resapan di hulu terindikasi mulai mengalami penurunan."
                         else:
-                            status_krs = "Kritis (Indikasi Kerusakan Resapan Ekstrem)"
+                            status_krs = "Kritis"
                             warna = "error"
-                            pesan = "Perbedaan muka air sangat ekstrem (KRS > 100)! Kawasan resapan di hulu mengalami tekanan berat sehingga air hujan langsung meluncur ke hilir."
+                            pesan = "Perbedaan muka air sangat ekstrem melebihi ambang batas 100. Kawasan resapan di hulu mengalami tekanan berat sehingga air hujan langsung meluncur ke hilir."
                             
                         col_k1, col_k2, col_k3 = st.columns(3)
                         col_k1.metric("Muka Air Tertinggi", f"{max_level:.2f} meter")
