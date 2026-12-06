@@ -299,15 +299,15 @@ elif menu == "Lag Time Tracker":
                     delta_air = max_air - min_air
                     
                     st.markdown("### Status Peringatan Dini Potensi Banjir")
-                    if max_rain >= 50 or delta_air >= 2.0:
+                    if delta_air >= 2.0 or (max_rain >= 50 and delta_air >= 1.0):
                         st.error(
-                            f"**SIAGA BANJIR** — Curah hujan hulu mencapai **{max_rain:.1f} mm** dengan kenaikan muka air hilir sebesar "
+                            f"**SIAGA BANJIR** — Curah hujan hulu mencapai **{max_rain:.1f} mm** disertai lonjakan muka air hilir sebesar "
                             f"**{delta_air:.2f} m** hingga puncak **{max_air:.2f} m**. Masyarakat di bantaran sungai diimbau waspada dan bersiap melakukan evakuasi."
                         )
-                    elif max_rain >= 20 or delta_air >= 1.0:
+                    elif max_rain >= 50 or delta_air >= 1.0:
                         st.warning(
-                            f"**WASPADA** — Terjadi peningkatan curah hujan hingga **{max_rain:.1f} mm** dan kenaikan muka air sebesar "
-                            f"**{delta_air:.2f} m** hingga puncak **{max_air:.2f} m**. Diperlukan pemantauan berkala."
+                            f"**WASPADA** — Curah hujan hulu tercatat **{max_rain:.1f} mm** dengan kenaikan muka air hilir **{delta_air:.2f} m** "
+                            f"hingga puncak **{max_air:.2f} m**. Diperlukan pemantauan berkala terhadap potensi aliran susulan."
                         )
                     else:
                         st.success(
